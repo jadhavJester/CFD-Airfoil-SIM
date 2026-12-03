@@ -98,3 +98,15 @@ def test_step_decays_density(solver):
     solver.step(30.0)
     assert solver.density.max() <= peak_after_first
     assert (solver.density >= 0).all()
+
+
+def test_init_falls_back_to_interior_points(obstacle, monkeypatch):
+    # old PyVista versions have no select_enclosed_points: the solver must
+    # still detect the obstacle through select_interior_points
+    def _missing(*args, **kwargs):
+        raise AttributeError("select_enclosed_points")
+
+    monkeypatch.setattr(pv.ImageData, "select_enclosed_points", _missing)
+    fallback = FluidSolver(obstacle, nx=40, ny=30)
+    assert fallback.obstacles.any(), "expected some cells flagged inside the box"
+    assert not fallback.obstacles.all(), "expected free-stream cells outside the box"
