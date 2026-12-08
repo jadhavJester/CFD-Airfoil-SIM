@@ -1,5 +1,5 @@
-numpy
-scipy
-pyvista
-PyQt5
-pyvistaqt
+numpy==2.5.4
+scipy==1.18.1
+pyvista==0.49.2
+PyQt5==5.15.11
+pyvistaqt==0.13.2
