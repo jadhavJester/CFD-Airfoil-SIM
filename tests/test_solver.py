@@ -110,3 +110,25 @@ def test_init_falls_back_to_interior_points(obstacle, monkeypatch):
     fallback = FluidSolver(obstacle, nx=40, ny=30)
     assert fallback.obstacles.any(), "expected some cells flagged inside the box"
     assert not fallback.obstacles.all(), "expected free-stream cells outside the box"
+
+
+def test_init_rejects_degenerate_grid(obstacle):
+    # nx=1 used to crash with a bare ZeroDivisionError in the spacing math
+    with pytest.raises(ValueError, match="nx"):
+        FluidSolver(obstacle, nx=1, ny=30)
+    with pytest.raises(ValueError, match="ny"):
+        FluidSolver(obstacle, nx=40, ny=2)
+    with pytest.raises(ValueError, match="nx"):
+        FluidSolver(obstacle, nx=40.5, ny=30)
+
+
+def test_init_rejects_inverted_domain_and_bad_dt(obstacle):
+    with pytest.raises(ValueError, match="x_max"):
+        FluidSolver(obstacle, nx=40, ny=30, x_min=3.5, x_max=-1.5)
+    with pytest.raises(ValueError, match="y_max"):
+        FluidSolver(obstacle, nx=40, ny=30, y_min=1.5, y_max=1.5)
+    # NaN dt silently poisoned the velocity field on the first step
+    with pytest.raises(ValueError, match="dt"):
+        FluidSolver(obstacle, nx=40, ny=30, dt=float("nan"))
+    with pytest.raises(ValueError, match="dt"):
+        FluidSolver(obstacle, nx=40, ny=30, dt=0.0)

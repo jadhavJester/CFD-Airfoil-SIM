@@ -1,9 +1,24 @@
+import math
+
 import numpy as np # type: ignore
 import pyvista as pv # type: ignore
 import scipy.ndimage # type: ignore
 
 class FluidSolver:
     def __init__(self, airfoil_mesh, nx=220, ny=160, x_min=-1.5, x_max=3.5, y_min=-1.5, y_max=1.5, dt=0.03):
+        # Fail fast with the parameter name: nx=1 used to crash with a bare
+        # ZeroDivisionError in the spacing math, an inverted domain with an
+        # opaque PyVista spacing error, and NaN dt silently poisoned the
+        # velocity field on the first step. The projection/advection code
+        # indexes an interior [1:-1], so a grid needs at least 3 per axis.
+        for name, n in (("nx", nx), ("ny", ny)):
+            if not isinstance(n, int) or isinstance(n, bool) or n < 3:
+                raise ValueError(f"{name} must be an integer of at least 3")
+        for name, lo, hi in (("x", x_min, x_max), ("y", y_min, y_max)):
+            if not (math.isfinite(lo) and math.isfinite(hi)) or hi <= lo:
+                raise ValueError(f"{name}_max must be greater than {name}_min (both finite)")
+        if not math.isfinite(dt) or dt <= 0:
+            raise ValueError("dt must be positive and finite")
         self.nx = nx
         self.ny = ny
         self.x_min = x_min
