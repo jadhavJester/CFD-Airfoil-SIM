@@ -5,6 +5,8 @@ The estimates here are the ones previously computed inline in
 camber offset for the NACA 4-digit series, plus a parabolic drag polar.
 They are intended as interactive feedback, not validated aerodynamics.
 """
+import math
+
 import numpy as np  # type: ignore
 
 RHO = 1.225  # air density, kg/m^3
@@ -37,9 +39,25 @@ def camber_ratio(naca_str):
     return m
 
 
+def _require_finite(name, value):
+    """Return ``value`` as a float, rejecting non-numeric/non-finite input.
+
+    NaN/inf inputs otherwise flow silently through the estimates and come
+    out as NaN lift/drag, which the UI would render as literal ``nan``.
+    """
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be a finite number") from None
+    if not math.isfinite(number):
+        raise ValueError(f"{name} must be a finite number")
+    return number
+
+
 def lift_drag_coefficients(naca_str, aoa_deg):
     """Return (cl, cd) for a 4-digit NACA airfoil at the given angle of attack."""
     m = camber_ratio(naca_str)
+    aoa_deg = _require_finite("aoa_deg", aoa_deg)
     aoa_rad = np.radians(aoa_deg)
     cl_0 = 2 * np.pi * m * 2
     cl = cl_0 + 2 * np.pi * aoa_rad
@@ -50,6 +68,11 @@ def lift_drag_coefficients(naca_str, aoa_deg):
 
 def aero_estimates(naca_str, aoa_deg, speed):
     """Return a dict of lift/drag/pressure/velocity estimates at `speed` m/s."""
+    # speed is a magnitude here: a negative value would square away in the
+    # forces but still produce a negative v_max, so reject it outright
+    speed = _require_finite("speed", speed)
+    if speed < 0:
+        raise ValueError("speed must not be negative")
     cl, cd = lift_drag_coefficients(naca_str, aoa_deg)
     lift = 0.5 * RHO * (speed ** 2) * REF_AREA * cl
     drag = 0.5 * RHO * (speed ** 2) * REF_AREA * cd

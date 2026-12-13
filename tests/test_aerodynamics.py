@@ -84,3 +84,21 @@ def test_phantom_naca_strings_rejected_like_geometry():
         aero_estimates("4012", 5.0, 20.0)
     # zero camber with position 0 is the symmetric case and still works
     assert camber_ratio("0012") == pytest.approx(0.0)
+
+
+def test_negative_speed_rejected():
+    # forces square the speed away but v_max would come out negative
+    with pytest.raises(ValueError, match="speed"):
+        aero_estimates("4412", 5.0, -20.0)
+
+
+def test_non_finite_inputs_rejected():
+    # NaN/inf otherwise flow through and surface as NaN lift/drag
+    with pytest.raises(ValueError, match="speed"):
+        aero_estimates("4412", 5.0, float("nan"))
+    with pytest.raises(ValueError, match="speed"):
+        aero_estimates("4412", 5.0, float("inf"))
+    with pytest.raises(ValueError, match="aoa_deg"):
+        aero_estimates("4412", float("inf"), 20.0)
+    with pytest.raises(ValueError, match="aoa_deg"):
+        lift_drag_coefficients("4412", float("nan"))
