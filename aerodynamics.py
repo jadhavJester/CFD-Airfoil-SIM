@@ -15,10 +15,26 @@ REF_AREA = 1.0  # reference wing area, m^2
 
 
 def camber_ratio(naca_str):
-    """Return the max-camber ratio (m) of a validated 4-digit NACA string."""
-    if len(naca_str) != 4 or not naca_str.isdigit():
+    """Return the max-camber ratio (m) of a validated 4-digit NACA string.
+
+    The validation mirrors ``geometry.generate_naca_airfoil``: a string the
+    geometry builder rejects as a phantom airfoil (zero thickness, or camber
+    with a zero camber position) must not produce lift/drag estimates here
+    either, or the two halves of the app disagree on what a valid NACA
+    string is.
+    """
+    if not isinstance(naca_str, str) or len(naca_str) != 4 or not naca_str.isdigit():
         raise ValueError("NACA string must be exactly 4 digits")
-    return int(naca_str[0]) / 100.0
+    m = int(naca_str[0]) / 100.0
+    p = int(naca_str[1]) / 10.0
+    t = int(naca_str[2:]) / 100.0
+    if t == 0:
+        raise ValueError("NACA thickness must be greater than zero")
+    if m > 0 and p == 0:
+        raise ValueError(
+            "NACA camber position must be greater than zero when camber is non-zero"
+        )
+    return m
 
 
 def lift_drag_coefficients(naca_str, aoa_deg):

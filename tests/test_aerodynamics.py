@@ -71,3 +71,16 @@ def test_zero_speed_gives_zero_forces():
     assert est["thrust"] == pytest.approx(0.0)
     assert est["v_max"] == pytest.approx(0.0)
     assert est["p_dyn"] == pytest.approx(0.0)
+
+
+def test_phantom_naca_strings_rejected_like_geometry():
+    # geometry.generate_naca_airfoil rejects these as phantom airfoils;
+    # the estimates must not happily compute lift for them standalone
+    with pytest.raises(ValueError, match="thickness"):
+        aero_estimates("0000", 5.0, 20.0)
+    with pytest.raises(ValueError, match="thickness"):
+        aero_estimates("4400", 5.0, 20.0)
+    with pytest.raises(ValueError, match="camber position"):
+        aero_estimates("4012", 5.0, 20.0)
+    # zero camber with position 0 is the symmetric case and still works
+    assert camber_ratio("0012") == pytest.approx(0.0)
