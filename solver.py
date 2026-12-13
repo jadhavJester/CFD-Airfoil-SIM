@@ -95,7 +95,12 @@ class FluidSolver:
         self.v[self.obstacles] = 0
         
     def step(self, speed):
-        inlet_speed = speed / 30.0 
+        # speed is the inlet magnitude: NaN/inf here poisons u/v for every
+        # later frame (advection spreads it across the whole field), and a
+        # negative value would drive the inlet backwards
+        if not math.isfinite(speed) or speed < 0:
+            raise ValueError("speed must be a non-negative finite number")
+        inlet_speed = speed / 30.0
         
         self.u[:, 0:2] = inlet_speed
         for y in range(self.ny):

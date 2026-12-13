@@ -132,3 +132,17 @@ def test_init_rejects_inverted_domain_and_bad_dt(obstacle):
         FluidSolver(obstacle, nx=40, ny=30, dt=float("nan"))
     with pytest.raises(ValueError, match="dt"):
         FluidSolver(obstacle, nx=40, ny=30, dt=0.0)
+
+
+def test_step_rejects_negative_or_non_finite_speed(solver):
+    # NaN speed poisoned u/v permanently: advection spreads it everywhere
+    with pytest.raises(ValueError, match="speed"):
+        solver.step(-30.0)
+    with pytest.raises(ValueError, match="speed"):
+        solver.step(float("nan"))
+    with pytest.raises(ValueError, match="speed"):
+        solver.step(float("inf"))
+    # the rejected steps must not have touched the field
+    assert np.isfinite(solver.u).all()
+    solver.step(0.0)  # zero speed is a valid still-air step
+    assert np.isfinite(solver.u).all()
