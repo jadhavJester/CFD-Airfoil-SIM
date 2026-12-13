@@ -1,3 +1,5 @@
+import math
+
 import numpy as np # type: ignore
 import pyvista as pv # type: ignore
 
@@ -5,16 +7,19 @@ def generate_naca_airfoil(naca_str, aoa_deg, chord=1.0, span=1.0, num_points=200
     """
     Generates a 3D extruded PyVista mesh of a NACA 4-digit airfoil.
     """
-    if len(naca_str) != 4:
+    if not isinstance(naca_str, str) or len(naca_str) != 4 or not naca_str.isdigit():
         raise ValueError("NACA string must be exactly 4 digits")
-    if not naca_str.isdigit():
-        raise ValueError("NACA string must be exactly 4 digits")
-    if num_points < 3:
-        raise ValueError("num_points must be at least 3")
-    if chord <= 0:
-        raise ValueError("chord must be positive")
-    if span <= 0:
-        raise ValueError("span must be positive")
+    if not isinstance(num_points, int) or isinstance(num_points, bool) or num_points < 3:
+        raise ValueError("num_points must be an integer of at least 3")
+    # NaN slips past a plain ``<= 0`` check and silently builds a garbage
+    # mesh (bounds around 1e37); inf dies later inside PyVista's rotation
+    # with an opaque error. Reject both up front with the parameter name.
+    if not math.isfinite(aoa_deg):
+        raise ValueError("aoa_deg must be a finite number")
+    if not math.isfinite(chord) or chord <= 0:
+        raise ValueError("chord must be positive and finite")
+    if not math.isfinite(span) or span <= 0:
+        raise ValueError("span must be positive and finite")
 
     m = int(naca_str[0]) / 100.0
     p = int(naca_str[1]) / 10.0

@@ -107,3 +107,19 @@ def test_span_extrusion():
     mesh = generate_naca_airfoil("0012", 0.0, chord=1.0, span=0.5, num_points=60)
     zs = mesh.points[:, 2]
     assert zs.max() - zs.min() == pytest.approx(0.5, abs=1e-6)
+
+
+def test_non_finite_parameters_raise():
+    # NaN chord used to slip past ``chord <= 0`` and silently build a
+    # garbage mesh; inf span died opaquely inside PyVista's rotation
+    with pytest.raises(ValueError, match="chord"):
+        generate_naca_airfoil("0012", 0.0, chord=float("nan"))
+    with pytest.raises(ValueError, match="span"):
+        generate_naca_airfoil("0012", 0.0, span=float("inf"))
+    with pytest.raises(ValueError, match="aoa_deg"):
+        generate_naca_airfoil("0012", float("nan"))
+
+
+def test_non_integer_num_points_raises():
+    with pytest.raises(ValueError, match="num_points"):
+        generate_naca_airfoil("0012", 0.0, num_points=20.5)
